@@ -4,6 +4,15 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>错题本应用 · 交互原型</title>
+<script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-cloud-sdk@dev/lib/index.global.js"></script>
+<script>
+window.__WB_PUBLIC_CONFIG__ = {
+  endpoint: "https://mistake-book-53601.app.workbuddy.host",
+  oauthRelayBaseUrl: "https://www.workbuddy.cn/v2/as/genie-baas/oauth",
+  publishableKey: "wbpk_YN53I7VZZDHJQPKOFgx1I9_ukNog1Hm7ZncUqrwyuGdG0CrocUcMoBJ"
+};
+</script>
 <style>
 :root{
   --bg:#eef2f7;--surface:#ffffff;--surface-2:#f7f9fc;--surface-3:#f1f5f9;
@@ -25,6 +34,31 @@ body{
 }
 button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
 input,textarea,select{font-family:inherit;font-size:inherit}
+
+/* ---------- 登录与同步 ---------- */
+.login-screen{display:none;flex:1;align-items:center;justify-content:center;padding:24px;overflow:auto}
+.login-screen.on{display:flex}
+.login-card{width:100%;max-width:420px;background:var(--surface);border:1px solid var(--border);border-radius:22px;padding:36px 32px;text-align:center;box-shadow:var(--shadow)}
+.login-logo{width:58px;height:58px;border-radius:16px;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;margin:0 auto 18px}
+.login-logo svg{width:30px;height:30px}
+.login-card h1{font-size:23px;font-weight:600;margin-bottom:6px}
+.login-card .sub{font-size:13px;color:var(--muted);margin-bottom:24px}
+.login-feats{display:flex;justify-content:center;gap:16px;margin-bottom:26px;flex-wrap:wrap}
+.login-feat{font-size:11.5px;color:var(--muted);display:flex;align-items:center;gap:5px}
+.login-feat i{width:6px;height:6px;border-radius:50%;background:var(--success);display:inline-block}
+.login-btn{width:100%;padding:12px;font-size:14px;border-radius:11px}
+.login-tip{font-size:11px;color:var(--faint);line-height:1.7;margin-top:14px}
+.login-error{display:none;background:var(--danger-soft);color:var(--danger);padding:9px 12px;border-radius:8px;font-size:12px;margin-bottom:14px;text-align:left}
+.sync-status{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--muted);margin-right:6px}
+.sync-dot{width:7px;height:7px;border-radius:50%;background:var(--faint)}
+.sync-status.ok .sync-dot{background:var(--success)}
+.sync-status.busy .sync-dot{background:var(--warning);animation:pulse 1s infinite}
+.sync-status.err .sync-dot{background:var(--danger)}
+@keyframes pulse{50%{opacity:.35}}
+.photo-real{width:100%;height:230px;object-fit:contain;border-radius:var(--radius);background:var(--surface-2);border:1px solid var(--border)}
+.modal-photo{width:100%;max-height:280px;object-fit:contain;border-radius:10px;background:var(--surface-2);margin-bottom:14px}
+.cloud-badge{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;color:var(--success);background:var(--success-soft);padding:2px 7px;border-radius:5px}
+body[data-view="mobile"] .sync-status{display:none}
 
 /* ---------- 原型工具条 ---------- */
 .proto-bar{
@@ -300,7 +334,18 @@ body[data-view="mobile"] .bottom-nav{
 </div>
 
 <div class="stage">
-<div class="app-shell">
+  <div class="login-screen on" id="loginScreen">
+    <div class="login-card">
+      <div class="login-logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></div>
+      <h1>错题本</h1>
+      <div class="sub">家长录入，孩子复习，多端实时同步</div>
+      <div class="login-feats"><span class="login-feat"><i></i>拍照录题</span><span class="login-feat"><i></i>云端同步</span><span class="login-feat"><i></i>盖答案重做</span></div>
+      <div class="login-error" id="loginError"></div>
+      <button class="btn btn-primary login-btn" id="loginBtn">使用 WorkBuddy 登录</button>
+      <div class="login-tip">家长和孩子请使用同一个 WorkBuddy 账号登录<br>登录后，家长拍照的错题会出现在孩子的电脑端</div>
+    </div>
+  </div>
+<div class="app-shell" id="appShell" style="display:none">
 
   <!-- 侧边栏 -->
   <aside class="sidebar">
@@ -332,7 +377,10 @@ body[data-view="mobile"] .bottom-nav{
   <div class="main">
     <div class="topbar">
       <div><div class="page-title" id="ptitle">概览</div><div class="page-sub" id="psub">晨晨的学习情况一目了然</div></div>
-      <div class="user-chip"><div class="avatar" id="avatar">妈</div><span id="uname">晨晨妈妈</span></div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <div class="sync-status" id="syncStatus"><span class="sync-dot"></span><span id="syncText">正在连接云端</span></div>
+        <div class="user-chip"><div class="avatar" id="avatar">妈</div><span id="uname">晨晨妈妈</span></div>
+      </div>
     </div>
 
     <div class="content" id="content">
@@ -341,10 +389,10 @@ body[data-view="mobile"] .bottom-nav{
       <section class="page on" id="page-overview">
         <div class="greeting"><h2>下午好，晨晨妈妈 👋</h2><p>今天也一起帮孩子把错题变成进步吧</p></div>
         <div class="grid-4" style="margin-bottom:18px">
-          <div class="stat"><div class="stat-top"><span class="stat-label">本周录入</span><span class="stat-icon i-indigo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg></span></div><div class="stat-val">12</div><div class="stat-foot">较上周 +3</div></div>
-          <div class="stat"><div class="stat-top"><span class="stat-label">待复习</span><span class="stat-icon i-amber"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span></div><div class="stat-val">8</div><div class="stat-foot">今天需复习 5 道</div></div>
-          <div class="stat"><div class="stat-top"><span class="stat-label">已掌握</span><span class="stat-icon i-green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg></span></div><div class="stat-val">36</div><div class="stat-foot">累计掌握题数</div></div>
-          <div class="stat"><div class="stat-top"><span class="stat-label">掌握率</span><span class="stat-icon i-sky"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18M7 16l4-5 3 3 5-7"/></svg></span></div><div class="stat-val">78%</div><div class="stat-foot">稳步提升中</div></div>
+          <div class="stat"><div class="stat-top"><span class="stat-label">本周录入</span><span class="stat-icon i-indigo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg></span></div><div class="stat-val" id="statWeek">0</div><div class="stat-foot">近 7 天录入</div></div>
+          <div class="stat"><div class="stat-top"><span class="stat-label">待复习</span><span class="stat-icon i-amber"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span></div><div class="stat-val" id="statTodo">0</div><div class="stat-foot">等待孩子重做</div></div>
+          <div class="stat"><div class="stat-top"><span class="stat-label">已掌握</span><span class="stat-icon i-green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg></span></div><div class="stat-val" id="statDone">0</div><div class="stat-foot">累计掌握题数</div></div>
+          <div class="stat"><div class="stat-top"><span class="stat-label">掌握率</span><span class="stat-icon i-sky"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18M7 16l4-5 3 3 5-7"/></svg></span></div><div class="stat-val" id="statRate">0%</div><div class="stat-foot">已掌握 / 总题数</div></div>
         </div>
         <div class="grid-2">
           <div class="card"><div class="card-title">错误原因分布</div><div class="card-sub">更关注习惯问题，而非单纯的知识漏洞</div>
@@ -353,7 +401,7 @@ body[data-view="mobile"] .bottom-nav{
             <div class="bar-row"><span class="bar-name">方法不会</span><div class="bar-track"><div class="bar-fill" style="width:20%;background:var(--sky)"></div></div><span class="bar-pct">20%</span></div>
           </div>
           <div class="card"><div class="card-title">最近录入</div><div class="card-sub">家长拍照录入，快速校对后入库</div>
-            <div class="recent-list">
+            <div class="recent-list" id="recentList">
               <div class="recent-item"><div class="recent-meta"><div class="recent-q">已知一次函数 y=kx+b 经过 (1,3) 和 (−2,−3)，求 k、b…</div><div class="recent-tags"><span class="tag tag-subj">数学</span><span class="tag tag-cause c2">概念不懂</span></div></div><span class="recent-date">今天</span></div>
               <div class="recent-item"><div class="recent-meta"><div class="recent-q">在△ABC 中，AB=AC，∠B=50°，求∠A 的度数</div><div class="recent-tags"><span class="tag tag-subj">数学</span><span class="tag tag-cause c3">方法不会</span></div></div><span class="recent-date">昨天</span></div>
               <div class="recent-item"><div class="recent-meta"><div class="recent-q">质量为 0.5kg 的物体漂浮水面，求所受浮力</div><div class="recent-tags"><span class="tag tag-phys">物理</span><span class="tag tag-cause c1">粗心/审题不清</span></div></div><span class="recent-date">12-09</span></div>
@@ -390,19 +438,19 @@ body[data-view="mobile"] .bottom-nav{
           <div id="add-s1">
             <div class="capture" id="captureZone">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-              <strong>拍摄试卷或作业上的错题</strong><span>支持手机相册上传 · 自动识别题目文字</span>
-              <button class="btn btn-primary" id="snapBtn" style="margin-top:6px">模拟拍照</button>
+              <strong>拍摄试卷或作业上的错题</strong><span>选择照片后，在下一步填写题目与答案</span>
+              <label class="btn btn-primary" for="photoInput" style="margin-top:6px">选择照片</label>
+              <input type="file" id="photoInput" accept="image/*" capture="environment" hidden>
             </div>
-            <div class="photo-preview" id="photoPreview" style="display:none">
-              <div class="scan"></div>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
-              <strong>照片已上传，正在识别文字…</strong>
+            <div id="photoPreview" style="display:none">
+              <img class="photo-real" id="photoPreviewImg" alt="错题照片预览">
+              <div style="font-size:11.5px;color:var(--muted);margin-top:8px;text-align:center">照片已选择，将在入库时上传到云端</div>
             </div>
           </div>
           <div id="add-s2" style="display:none">
-            <div class="ocr-note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg>已自动提取题目文字，请快速校对（黄色高亮处建议重点核对）</div>
-            <textarea class="q-input" id="ocrText">已知一次函数 y=kx+b 的图像经过点 (1, 3) 和 (−2, −3)，求 k 和 b 的值，并判断该函数图像经过哪几个象限。</textarea>
-            <div class="form-row"><span class="form-label">答案</span><textarea class="q-input" id="ansText" style="min-height:70px">解：将两点代入得 k+b=3，−2k+b=−3，解得 k=2，b=1。图像经过第一、二、三象限。</textarea></div>
+            <div class="ocr-note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg>请根据照片填写题目与答案。当前版本先保证照片和文字稳定同步，自动 OCR 识别作为后续增强。</div>
+            <textarea class="q-input" id="ocrText" placeholder="例如：已知一次函数 y=kx+b 的图像经过点 (1,3) 和 (−2,−3)，求 k 和 b 的值。"></textarea>
+            <div class="form-row"><span class="form-label">答案</span><textarea class="q-input" id="ansText" style="min-height:70px" placeholder="填写答案解析，孩子在复习时可以对照。"></textarea></div>
           </div>
           <div id="add-s3" style="display:none">
             <div class="form-row"><span class="form-label">所属科目</span><div class="pick-row" id="pickSubj"><button class="pick on">数学</button><button class="pick">物理</button><button class="pick">英语</button><button class="pick">化学</button></div></div>
@@ -461,7 +509,7 @@ body[data-view="mobile"] .bottom-nav{
       <!-- ============ 孩子：今日复习 ============ -->
       <section class="page" id="page-today">
         <div class="kid-hero">
-          <div><h2>晨晨，今天也加油！</h2><p>有 5 道错题在等你攻克，重做一遍就掌握啦</p></div>
+          <div><h2>晨晨，今天也加油！</h2><p>有 <b id="kidTodoCount">0</b> 道错题在等你攻克，重做一遍就掌握啦</p></div>
           <button class="btn btn-lg" data-goto="review">开始复习</button>
         </div>
         <div class="card"><div class="card-title">今日待复习</div><div class="card-sub">盖住答案，先在纸上做一遍，再对答案</div>
@@ -489,14 +537,14 @@ body[data-view="mobile"] .bottom-nav{
       <!-- ============ 孩子：我的进度 ============ -->
       <section class="page" id="page-progress">
         <div class="card" style="text-align:center;padding:32px">
-          <div class="progress-ring"><div class="progress-ring-in"><b>78%</b><span>掌握率</span></div></div>
+          <div class="progress-ring" id="progressRing"><div class="progress-ring-in"><b id="progressRate">0%</b><span>掌握率</span></div></div>
           <div style="font-size:16px;font-weight:600;margin-bottom:4px">继续保持！</div>
-          <div style="font-size:12.5px;color:var(--muted)">已掌握 36 道题，还有 8 道待复习</div>
+          <div style="font-size:12.5px;color:var(--muted)">已掌握 <b id="progressDone">0</b> 道题，还有 <b id="progressTodo">0</b> 道待复习</div>
         </div>
         <div class="grid-4" style="margin-top:18px">
-          <div class="stat"><div class="stat-label">累计录入</div><div class="stat-val">44</div><div class="stat-foot">道</div></div>
-          <div class="stat"><div class="stat-label">已掌握</div><div class="stat-val">36</div><div class="stat-foot">道</div></div>
-          <div class="stat"><div class="stat-label">待复习</div><div class="stat-val">8</div><div class="stat-foot">道</div></div>
+          <div class="stat"><div class="stat-label">累计录入</div><div class="stat-val" id="progressTotal">0</div><div class="stat-foot">道</div></div>
+          <div class="stat"><div class="stat-label">已掌握</div><div class="stat-val" id="progressDone2">0</div><div class="stat-foot">道</div></div>
+          <div class="stat"><div class="stat-label">待复习</div><div class="stat-val" id="progressTodo2">0</div><div class="stat-foot">道</div></div>
           <div class="stat"><div class="stat-label">连续天数</div><div class="stat-val">7</div><div class="stat-foot">天</div></div>
         </div>
       </section>
@@ -519,27 +567,26 @@ body[data-view="mobile"] .bottom-nav{
 </div><!-- /stage -->
 
 <script>
-const questions=[
-  {id:1,subj:'数学',subjCls:'tag-subj',cause:'概念不懂',causeCls:'c2',date:'今天',status:'待复习',
-   q:'已知一次函数 y=kx+b 的图像经过点 (1, 3) 和 (−2, −3)，求 k 和 b 的值，并判断该函数图像经过哪几个象限。',
-   a:'将两点坐标代入得 k+b=3，−2k+b=−3，联立解得 k=2，b=1。因 k>0、b>0，图像经过第一、二、三象限。'},
-  {id:2,subj:'数学',subjCls:'tag-subj',cause:'方法不会',causeCls:'c3',date:'昨天',status:'待复习',
-   q:'在△ABC 中，AB=AC，∠B=50°，求∠A 的度数。',
-   a:'因为 AB=AC，所以∠B=∠C=50°，故∠A=180°−50°×2=80°。'},
-  {id:3,subj:'物理',subjCls:'tag-phys',cause:'粗心/审题不清',causeCls:'c1',date:'12-09',status:'待复习',
-   q:'一个质量为 0.5kg 的物体漂浮在水面上，求它受到的浮力。（g 取 10N/kg）',
-   a:'物体漂浮时 F浮=G=mg=0.5kg×10N/kg=5N。注意"漂浮"条件即受力平衡。'},
-  {id:4,subj:'英语',subjCls:'tag-eng',cause:'粗心/审题不清',causeCls:'c1',date:'12-08',status:'已掌握',
-   q:'If I ___ you, I would take the opportunity. A. am  B. was  C. were  D. be',
-   a:'选 C。与现在事实相反的虚拟语气，be 动词一律用 were。'},
-  {id:5,subj:'数学',subjCls:'tag-subj',cause:'概念不懂',causeCls:'c2',date:'12-07',status:'待复习',
-   q:'解方程：(x−1)/(x+2) = 3/4',
-   a:'两边同乘 4(x+2)：4(x−1)=3(x+2)，解得 x=10。检验 x+2≠0，成立。'},
-  {id:6,subj:'化学',subjCls:'tag-chem',cause:'方法不会',causeCls:'c3',date:'12-06',status:'已掌握',
-   q:'写出铁与硫酸铜溶液反应的化学方程式，并说明反应类型。',
-   a:'Fe + CuSO₄ = FeSO₄ + Cu，属于置换反应。'}
+const PUBLIC_CONFIG=window.__WB_PUBLIC_CONFIG__;
+const cloud=WorkBuddyCloud.createWorkBuddyCloud({
+  endpoint:PUBLIC_CONFIG.endpoint,
+  oauthRelayBaseUrl:PUBLIC_CONFIG.oauthRelayBaseUrl,
+  publishableKey:PUBLIC_CONFIG.publishableKey
+});
+
+const seedQuestions=[
+  {subj:'数学',cause:'概念不懂',status:'待复习',q:'已知一次函数 y=kx+b 的图像经过点 (1, 3) 和 (−2, −3)，求 k 和 b 的值，并判断该函数图像经过哪几个象限。',a:'将两点坐标代入得 k+b=3，−2k+b=−3，联立解得 k=2，b=1。因 k>0、b>0，图像经过第一、二、三象限。'},
+  {subj:'数学',cause:'方法不会',status:'待复习',q:'在△ABC 中，AB=AC，∠B=50°，求∠A 的度数。',a:'因为 AB=AC，所以∠B=∠C=50°，故∠A=180°−50°×2=80°。'},
+  {subj:'物理',cause:'粗心/审题不清',status:'待复习',q:'一个质量为 0.5kg 的物体漂浮在水面上，求它受到的浮力。（g 取 10N/kg）',a:'物体漂浮时 F浮=G=mg=0.5kg×10N/kg=5N。注意“漂浮”条件即受力平衡。'},
+  {subj:'英语',cause:'粗心/审题不清',status:'已掌握',q:'If I ___ you, I would take the opportunity. A. am  B. was  C. were  D. be',a:'选 C。与现在事实相反的虚拟语气，be 动词一律用 were。'},
+  {subj:'数学',cause:'概念不懂',status:'待复习',q:'解方程：(x−1)/(x+2) = 3/4',a:'两边同乘 4(x+2)：4(x−1)=3(x+2)，解得 x=10。检验 x+2≠0，成立。'},
+  {subj:'化学',cause:'方法不会',status:'已掌握',q:'写出铁与硫酸铜溶液反应的化学方程式，并说明反应类型。',a:'Fe + CuSO₄ = FeSO₄ + Cu，属于置换反应。'}
 ];
 
+let questions=[];
+let currentUser=null;
+let selectedPhoto=null;
+let syncTimer=null;
 let state={role:'parent',page:'overview',subj:'all',cause:'all',keyword:'',addStep:1,rvIndex:0,ansShown:false};
 
 const navIcons={
@@ -551,7 +598,92 @@ const navIcons={
   review:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>',
   progress:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 3v18h18M7 15l4-4 3 2 5-6"/></svg>'
 };
-const pageTitles={overview:['概览','晨晨的学习情况一目了然'],library:['错题库','按科目与错误原因整理，支持搜索筛选'],add:['录入新题','拍照识别，快速校对后入库'],stats:['统计','轻量基础指标'],today:['今日复习','盖答案重做，纸上演算'],review:['重做练习','先做再对答案'],progress:['我的进度','每一步努力都看得见']};
+const pageTitles={overview:['概览','家长与孩子共享的错题数据'],library:['错题库','按科目与错误原因整理，支持搜索筛选'],add:['录入新题','拍照上传，填写题目与答案'],stats:['统计','轻量基础指标'],today:['今日复习','盖答案重做，纸上演算'],review:['重做练习','先做再对答案'],progress:['我的进度','每一步努力都看得见']};
+const subjClassMap={'数学':'tag-subj','物理':'tag-phys','英语':'tag-eng','化学':'tag-chem'};
+const causeClassMap={'粗心/审题不清':'c1','概念不懂':'c2','方法不会':'c3'};
+
+function escapeHtml(value){
+  return String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+}
+function formatDate(iso){
+  const d=new Date(iso),now=new Date();
+  if(d.toDateString()===now.toDateString())return '今天';
+  const yesterday=new Date(now);yesterday.setDate(now.getDate()-1);
+  if(d.toDateString()===yesterday.toDateString())return '昨天';
+  return `${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+function normalizeRow(row){
+  return {
+    id:row.id,subj:row.subject,subjCls:subjClassMap[row.subject]||'tag-subj',
+    cause:row.cause,causeCls:causeClassMap[row.cause]||'tag-cause',
+    q:row.question,a:row.answer,status:row.status,date:formatDate(row.created_at),
+    photoPath:row.photo_path,createdAt:row.created_at
+  };
+}
+function setText(id,value){const el=document.getElementById(id);if(el)el.textContent=value;}
+function setSync(mode,text){
+  const el=document.getElementById('syncStatus');
+  el.className='sync-status '+(mode==='ok'?'ok':mode==='busy'?'busy':mode==='err'?'err':'');
+  setText('syncText',text);
+}
+function showLoginError(message){
+  const el=document.getElementById('loginError');
+  el.style.display=message?'block':'none';
+  el.textContent=message||'';
+}
+
+async function loadQuestions(options={}){
+  if(!currentUser)return;
+  const silent=options.silent!==false;
+  setSync('busy','同步中…');
+  try{
+    const {data,error}=await cloud.database.from('questions').select('*').order('created_at',{ascending:false});
+    if(error)throw error;
+    questions=(data||[]).map(normalizeRow);
+    setSync('ok','云端已同步');
+    renderList();renderKidList();renderStats();
+    if(state.page==='review'&&!state.ansShown)renderReview();
+  }catch(error){
+    setSync('err','同步失败');
+    if(!silent)alert('同步失败：'+(error.message||'请检查网络后重试'));
+  }
+}
+
+async function seedIfEmpty(){
+  const {data,error}=await cloud.database.from('questions').select('id').limit(1);
+  if(error)throw error;
+  if(!data||data.length===0){
+    const rows=seedQuestions.map(q=>({subject:q.subj,question:q.q,answer:q.a,cause:q.cause,status:q.status}));
+    const {error:insertError}=await cloud.database.from('questions').insert(rows);
+    if(insertError)throw insertError;
+  }
+}
+
+function renderStats(){
+  const total=questions.length;
+  const done=questions.filter(q=>q.status==='已掌握').length;
+  const todo=total-done;
+  const rate=total?Math.round(done/total*100):0;
+  const week=questions.filter(q=>Date.now()-new Date(q.createdAt).getTime()<7*86400000).length;
+  setText('statWeek',week);setText('statTodo',todo);setText('statDone',done);setText('statRate',rate+'%');
+  setText('kidTodoCount',todo);
+  setText('progressRate',rate+'%');setText('progressDone',done);setText('progressTodo',todo);
+  setText('progressTotal',total);setText('progressDone2',done);setText('progressTodo2',todo);
+  const ring=document.getElementById('progressRing');
+  if(ring)ring.style.background=`conic-gradient(var(--success) 0 ${rate}%,var(--surface-3) ${rate}% 100%)`;
+  const recent=questions.slice(0,3);
+  document.getElementById('recentList').innerHTML=recent.length?recent.map(q=>`
+    <div class="recent-item"><div class="recent-meta"><div class="recent-q">${escapeHtml(q.q)}</div><div class="recent-tags"><span class="tag ${q.subjCls}">${escapeHtml(q.subj)}</span><span class="tag tag-cause ${q.causeCls}">${escapeHtml(q.cause)}</span>${q.photoPath?'<span class="cloud-badge">含照片</span>':''}</div></div><span class="recent-date">${q.date}</span></div>`).join(''):'<div class="empty">还没有错题，去录入第一道吧</div>';
+  const causeNames=['粗心/审题不清','概念不懂','方法不会'];
+  document.querySelectorAll('.bar-row').forEach(row=>{
+    const name=row.querySelector('.bar-name')?.textContent.trim();
+    if(!causeNames.includes(name))return;
+    const count=questions.filter(q=>q.cause===name).length;
+    const pct=total?Math.round(count/total*100):0;
+    const fill=row.querySelector('.bar-fill');if(fill)fill.style.width=pct+'%';
+    const label=row.querySelector('.bar-pct');if(label)label.textContent=pct+'%';
+  });
+}
 
 function renderBottomNav(){
   const items=state.role==='parent'
@@ -569,8 +701,8 @@ function renderList(){
   );
   document.getElementById('qList').innerHTML=list.length?list.map(q=>`
     <div class="q-card" data-id="${q.id}">
-      <div class="q-head"><span class="tag ${q.subjCls}">${q.subj}</span><span class="tag tag-cause ${q.causeCls}">${q.cause}</span><span class="spacer"></span><span class="tag ${q.status==='已掌握'?'tag-done':'tag-todo'}">${q.status}</span></div>
-      <div class="q-text">${q.q}</div>
+      <div class="q-head"><span class="tag ${q.subjCls}">${escapeHtml(q.subj)}</span><span class="tag tag-cause ${q.causeCls}">${escapeHtml(q.cause)}</span>${q.photoPath?'<span class="cloud-badge">含照片</span>':''}<span class="spacer"></span><span class="tag ${q.status==='已掌握'?'tag-done':'tag-todo'}">${q.status}</span></div>
+      <div class="q-text">${escapeHtml(q.q)}</div>
       <div class="q-foot"><span>录入于 ${q.date}</span><span>·</span><span>点击查看解析 →</span></div>
     </div>`).join(''):'<div class="empty">没有符合条件的错题</div>';
   document.querySelectorAll('.q-card').forEach(c=>c.onclick=()=>openModal(+c.dataset.id));
@@ -578,18 +710,29 @@ function renderList(){
 
 function renderKidList(){
   const todo=questions.filter(q=>q.status==='待复习').slice(0,5);
-  document.getElementById('kidList').innerHTML=todo.map((q,i)=>`
-    <div class="kid-q"><div class="kid-q-idx">${i+1}</div><div class="kid-q-body"><div class="t">${q.q}</div><div class="m"><span class="tag ${q.subjCls}">${q.subj}</span> · ${q.cause}</div></div></div>`).join('');
+  document.getElementById('kidList').innerHTML=todo.length?todo.map((q,i)=>`
+    <div class="kid-q"><div class="kid-q-idx">${i+1}</div><div class="kid-q-body"><div class="t">${escapeHtml(q.q)}</div><div class="m"><span class="tag ${q.subjCls}">${escapeHtml(q.subj)}</span> · ${escapeHtml(q.cause)}${q.photoPath?' · 含照片':''}</div></div></div>`).join(''):'<div class="empty">今天的错题都复习完啦，太棒了！</div>';
 }
 
-function openModal(id){
+async function openModal(id){
   const q=questions.find(x=>x.id===id);
+  if(!q)return;
   document.getElementById('modalBody').innerHTML=`
-    <div class="modal-tags"><span class="tag ${q.subjCls}">${q.subj}</span><span class="tag tag-cause ${q.causeCls}">${q.cause}</span><span class="tag ${q.status==='已掌握'?'tag-done':'tag-todo'}">${q.status}</span></div>
-    <div class="modal-sec"><div class="lbl">题目</div><div class="modal-q" style="margin:0">${q.q}</div></div>
-    <div class="modal-sec"><div class="lbl">答案解析</div><div class="val">${q.a}</div></div>
+    <div class="modal-tags"><span class="tag ${q.subjCls}">${escapeHtml(q.subj)}</span><span class="tag tag-cause ${q.causeCls}">${escapeHtml(q.cause)}</span><span class="tag ${q.status==='已掌握'?'tag-done':'tag-todo'}">${q.status}</span></div>
+    <div id="modalPhotoWrap" style="display:none"><img class="modal-photo" id="modalPhoto" alt="错题照片"></div>
+    <div class="modal-sec"><div class="lbl">题目</div><div class="modal-q" style="margin:0">${escapeHtml(q.q)}</div></div>
+    <div class="modal-sec"><div class="lbl">答案解析</div><div class="val">${escapeHtml(q.a)}</div></div>
     <div class="modal-sec"><div class="lbl">录入时间</div><div class="val">${q.date}</div></div>`;
   document.getElementById('modalMask').classList.add('on');
+  if(q.photoPath){
+    try{
+      const res=await cloud.storage.createSignedUrl(q.photoPath,600);
+      if(res.error||!res.data)return;
+      const url=typeof res.data==='string'?res.data:(res.data.signedUrl||res.data.url);
+      const img=document.getElementById('modalPhoto');
+      if(url&&img){img.src=url;document.getElementById('modalPhotoWrap').style.display='block';}
+    }catch(error){}
+  }
 }
 document.getElementById('modalClose').onclick=()=>document.getElementById('modalMask').classList.remove('on');
 document.getElementById('modalMask').onclick=e=>{if(e.target.id==='modalMask')document.getElementById('modalMask').classList.remove('on')};
@@ -623,8 +766,8 @@ document.querySelectorAll('#roleSeg button').forEach(b=>b.onclick=()=>{
   document.getElementById('parentNav').style.display=kid?'none':'block';
   document.getElementById('kidNav').style.display=kid?'block':'none';
   document.getElementById('sideRole').textContent=kid?'孩子':'家长';
-  document.getElementById('avatar').textContent=kid?'晨':'妈';
-  document.getElementById('uname').textContent=kid?'晨晨':'晨晨妈妈';
+  document.getElementById('avatar').textContent=kid?'晨':(currentUser?.name||'家').slice(0,1);
+  document.getElementById('uname').textContent=kid?'晨晨（孩子端）':(currentUser?.name||'家长');
   go(kid?'today':'overview');
 });
 
@@ -650,17 +793,71 @@ function setAddStep(n){
   document.getElementById('addActions').style.display=n===4?'none':'flex';
   if(n===3)document.getElementById('previewQ').textContent=document.getElementById('ocrText').value;
 }
-document.getElementById('addNext').onclick=()=>{
-  if(state.addStep<4)setAddStep(state.addStep+1);
+document.getElementById('addNext').onclick=async()=>{
+  if(state.addStep===1){setAddStep(2);return;}
+  if(state.addStep===2){
+    if(!document.getElementById('ocrText').value.trim()){alert('请先填写题目');return;}
+    setAddStep(3);return;
+  }
+  if(state.addStep===3)await saveCurrentQuestion();
 };
 document.getElementById('addPrev').onclick=()=>{if(state.addStep>1)setAddStep(state.addStep-1)};
-document.getElementById('snapBtn').onclick=()=>{
-  document.getElementById('captureZone').style.display='none';
-  document.getElementById('photoPreview').style.display='flex';
-  setTimeout(()=>{document.getElementById('photoPreview').style.display='none';document.getElementById('captureZone').style.display='flex';setAddStep(2)},1200);
+document.getElementById('photoInput').onchange=e=>{
+  const file=e.target.files[0];
+  if(!file)return;
+  if(!file.type.startsWith('image/')){alert('请选择图片文件');return;}
+  if(file.size>10*1024*1024){alert('图片不能超过 10MB');return;}
+  selectedPhoto=file;
+  const reader=new FileReader();
+  reader.onload=ev=>{
+    document.getElementById('photoPreviewImg').src=ev.target.result;
+    document.getElementById('captureZone').style.display='none';
+    document.getElementById('photoPreview').style.display='block';
+    setAddStep(2);
+  };
+  reader.readAsDataURL(file);
 };
 document.querySelectorAll('#pickSubj .pick').forEach(p=>p.onclick=()=>{document.querySelectorAll('#pickSubj .pick').forEach(x=>x.classList.remove('on'));p.classList.add('on')});
 document.querySelectorAll('#pickCause .pick').forEach(p=>p.onclick=()=>{document.querySelectorAll('#pickCause .pick').forEach(x=>x.classList.remove('on'));p.classList.add('on')});
+
+async function saveCurrentQuestion(){
+  const subject=document.querySelector('#pickSubj .on')?.textContent||'数学';
+  const cause=document.querySelector('#pickCause .on')?.textContent||'概念不懂';
+  const question=document.getElementById('ocrText').value.trim();
+  const answer=document.getElementById('ansText').value.trim();
+  if(!question){alert('请填写题目');setAddStep(2);return;}
+  const nextBtn=document.getElementById('addNext');
+  nextBtn.disabled=true;nextBtn.textContent='正在保存…';
+  setSync('busy','正在保存到云端');
+  try{
+    let photoPath=null;
+    if(selectedPhoto){
+      const ext=(selectedPhoto.name.split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'')||'jpg';
+      const path=cloud.storage.userPath(currentUser.id,`questions/${crypto.randomUUID()}.${ext}`);
+      const uploaded=await cloud.storage.upload(path,selectedPhoto,{contentType:selectedPhoto.type,upsert:false});
+      if(uploaded.error)throw uploaded.error;
+      photoPath=path;
+    }
+    const {error}=await cloud.database.from('questions').insert({
+      subject,question,answer,cause,status:'待复习',photo_path:photoPath,owner_name:currentUser.name||null
+    });
+    if(error)throw error;
+    selectedPhoto=null;
+    document.getElementById('photoInput').value='';
+    document.getElementById('ocrText').value='';
+    document.getElementById('ansText').value='';
+    document.getElementById('captureZone').style.display='flex';
+    document.getElementById('photoPreview').style.display='none';
+    await loadQuestions({silent:true});
+    document.querySelector('#add-s4 p').textContent=`这道题已归入「${subject} · ${cause}」，孩子端将在几秒内看到。`;
+    setAddStep(4);
+  }catch(error){
+    setSync('err','保存失败');
+    alert('保存失败：'+(error.message||'请稍后重试'));
+  }finally{
+    nextBtn.disabled=false;nextBtn.textContent='下一步';
+  }
+}
 
 // 重做练习
 function initReview(){
@@ -669,8 +866,18 @@ function initReview(){
 function renderReview(){
   const todo=questions.filter(q=>q.status==='待复习').slice(0,5);
   const q=todo[state.rvIndex];
-  if(!q){document.getElementById('rvQ').textContent='今天的复习都完成啦，太棒了！';return}
-  document.getElementById('rvTags').innerHTML=`<span class="tag ${q.subjCls}">${q.subj}</span><span class="tag tag-cause ${q.causeCls}">${q.cause}</span>`;
+  if(!q){
+    document.getElementById('rvQ').textContent='今天的复习都完成啦，太棒了！';
+    document.getElementById('rvTags').innerHTML='';
+    document.getElementById('ansZone').className='answer-zone show-ans';
+    document.getElementById('ansZone').innerHTML='<div class="ans-text">所有待复习错题已完成。</div>';
+    document.getElementById('showAnsBtn').style.display='none';
+    document.getElementById('gotBtn').style.display='none';
+    document.querySelector('.rp-txt').textContent='已完成';
+    document.getElementById('rpFill').style.width='100%';
+    return;
+  }
+  document.getElementById('rvTags').innerHTML=`<span class="tag ${q.subjCls}">${escapeHtml(q.subj)}</span><span class="tag tag-cause ${q.causeCls}">${escapeHtml(q.cause)}</span>`;
   document.getElementById('rvQ').textContent=q.q;
   document.querySelector('.rp-txt').textContent=`第 ${state.rvIndex+1} / ${todo.length} 题`;
   document.getElementById('rpFill').style.width=((state.rvIndex+1)/todo.length*100)+'%';
@@ -685,20 +892,80 @@ document.getElementById('showAnsBtn').onclick=()=>{
   const zone=document.getElementById('ansZone');
   const todo=questions.filter(q=>q.status==='待复习').slice(0,5);
   const q=todo[state.rvIndex];
+  if(!q)return;
   zone.className='answer-zone show-ans';
-  zone.innerHTML=`<div class="ans-label">答案解析</div><div class="ans-text">${q.a}</div>`;
+  zone.innerHTML=`<div class="ans-label">答案解析</div><div class="ans-text">${escapeHtml(q.a)}</div>`;
   document.getElementById('showAnsBtn').style.display='none';
   document.getElementById('gotBtn').style.display='inline-flex';
   state.ansShown=true;
 };
-document.getElementById('gotBtn').onclick=()=>{
+document.getElementById('gotBtn').onclick=async()=>{
   const todo=questions.filter(q=>q.status==='待复习').slice(0,5);
+  const q=todo[state.rvIndex];
+  if(q){
+    const {error}=await cloud.database.from('questions').update({status:'已掌握',updated_at:new Date().toISOString()}).eq('id',q.id).select();
+    if(error){alert('更新失败：'+error.message);return;}
+    await loadQuestions({silent:true});
+  }
   if(state.rvIndex<todo.length-1){state.rvIndex++;renderReview()}
   else{go('progress')}
 };
 
+function showLogin(){
+  document.getElementById('loginScreen').classList.add('on');
+  document.getElementById('appShell').style.display='none';
+}
+async function enterApp(session){
+  currentUser=session.user;
+  document.getElementById('loginScreen').classList.remove('on');
+  document.getElementById('appShell').style.display='flex';
+  const displayName=currentUser.name||currentUser.email||'家长';
+  document.getElementById('avatar').textContent=displayName.slice(0,1);
+  document.getElementById('uname').textContent=displayName;
+  document.getElementById('sideRole').textContent='家长';
+  try{
+    await seedIfEmpty();
+    await loadQuestions({silent:false});
+  }catch(error){
+    setSync('err','初始化失败');
+    alert('初始化失败：'+(error.message||'请稍后重试'));
+  }
+  if(syncTimer)clearInterval(syncTimer);
+  syncTimer=setInterval(()=>loadQuestions({silent:true}),5000);
+  go('overview');
+}
+async function restoreAuth(){
+  const url=new URL(location.href);
+  if(url.searchParams.has('code')||url.searchParams.has('error')){
+    const provider=url.searchParams.get('provider');
+    if(provider!=='workbuddy'){showLoginError('授权回调缺少有效的登录方式，请重新登录。');return;}
+    const handler=cloud.auth.handleWorkBuddyCallback;
+    if(typeof handler!=='function'){showLoginError('登录组件加载不完整，请刷新后重试。');return;}
+    const {data:session,error}=await handler.call(cloud.auth);
+    if(error){showLoginError(error.message||'授权失败，请重试。');return;}
+    if(session){
+      for(const key of ['code','state','provider'])url.searchParams.delete(key);
+      history.replaceState(null,'',`${url.pathname}${url.search}${url.hash}`);
+      await enterApp(session);return;
+    }
+  }
+  const {data:session,error}=await cloud.auth.getSession();
+  if(error){showLoginError(error.message||'登录状态检查失败，请重试。');return;}
+  if(session)await enterApp(session);else showLogin();
+}
+document.getElementById('loginBtn').onclick=async()=>{
+  showLoginError('');
+  const back=new URL(location.href);
+  back.pathname='/';
+  for(const key of ['code','state','provider'])back.searchParams.delete(key);
+  const {data,error}=await cloud.auth.signInWithOAuth({provider:'workbuddy',redirectTo:back.toString()});
+  if(error){showLoginError(error.message||'无法启动登录，请稍后重试。');return;}
+  location.assign(data.url);
+};
+
 // 初始化
 renderList();renderKidList();renderBottomNav();
+restoreAuth();
 </script>
 </body>
 </html>
