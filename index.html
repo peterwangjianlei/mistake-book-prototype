@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>错题本应用 · 交互原型</title>
+<style>
+:root{
+  --bg:#eef2f7;--surface:#ffffff;--surface-2:#f7f9fc;--surface-3:#f1f5f9;
+  --text:#0f172a;--muted:#64748b;--faint:#94a3b8;--border:#e2e8f0;
+  --primary:#4f46e5;--primary-d:#4338ca;--primary-soft:#eef2ff;
+  --success:#059669;--success-soft:#ecfdf5;
+  --warning:#d97706;--warning-soft:#fffbeb;
+  --danger:#e11d48;--danger-soft:#fff1f2;
+  --sky:#0284c7;--sky-soft:#f0f9ff;
+  --radius:14px;--radius-sm:8px;
+  --shadow:0 1px 2px rgba(15,23,42,.05),0 6px 20px rgba(15,23,42,.05);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Segoe UI",sans-serif;
+  background:var(--bg);color:var(--text);font-size:14px;line-height:1.6;
+  display:flex;flex-direction:column;overflow:hidden;
+}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+input,textarea,select{font-family:inherit;font-size:inherit}
+
+/* ---------- 原型工具条 ---------- */
+.proto-bar{
+  flex:none;height:56px;background:#111827;color:#e5e7eb;
+  display:flex;align-items:center;gap:16px;padding:0 20px;z-index:50;
+}
+.proto-brand{display:flex;align-items:center;gap:9px;font-weight:600;font-size:14px;color:#fff}
+.proto-brand .dot{width:9px;height:9px;border-radius:50%;background:#818cf8}
+.proto-tools{margin-left:auto;display:flex;align-items:center;gap:18px}
+.proto-group{display:flex;align-items:center;gap:8px}
+.proto-label{font-size:12px;color:#9ca3af}
+.seg{display:flex;background:#1f2937;border-radius:8px;padding:3px}
+.seg button{font-size:12px;padding:5px 12px;border-radius:6px;color:#9ca3af;transition:.15s}
+.seg button.on{background:#374151;color:#fff}
+
+/* ---------- 应用外壳 ---------- */
+.stage{flex:1;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:18px}
+.app-shell{
+  background:var(--surface-2);
+  display:flex;width:100%;height:100%;max-width:1440px;
+  border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow);
+}
+.sidebar{
+  flex:none;width:232px;background:var(--surface);border-right:1px solid var(--border);
+  display:flex;flex-direction:column;padding:24px 16px;
+}
+.logo{display:flex;align-items:center;gap:11px;padding:0 8px 26px}
+.logo-mark{width:36px;height:36px;border-radius:10px;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;flex:none}
+.logo-txt strong{display:block;font-size:16px;font-weight:600;letter-spacing:.3px}
+.logo-txt span{font-size:11px;color:var(--faint)}
+.nav-label{font-size:11px;color:var(--faint);padding:0 10px;margin:8px 0 8px;letter-spacing:.5px}
+.nav{display:flex;flex-direction:column;gap:4px}
+.nav-item{display:flex;align-items:center;gap:11px;padding:10px 12px;border-radius:10px;color:var(--muted);font-size:13.5px;transition:.15s;text-align:left}
+.nav-item:hover{background:var(--surface-3)}
+.nav-item.on{background:var(--primary-soft);color:var(--primary);font-weight:500}
+.nav-item svg{width:18px;height:18px;flex:none}
+.side-foot{margin-top:auto;padding:14px 10px;background:var(--surface-2);border-radius:10px;font-size:11.5px;color:var(--muted);line-height:1.6}
+.side-foot b{color:var(--text);font-weight:500}
+
+.main{flex:1;display:flex;flex-direction:column;min-width:0}
+.topbar{
+  flex:none;height:66px;background:var(--surface);border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;padding:0 28px;
+}
+.page-title{font-size:17px;font-weight:600}
+.page-sub{font-size:12px;color:var(--muted);margin-top:1px}
+.user-chip{display:flex;align-items:center;gap:9px;background:var(--surface-2);border:1px solid var(--border);padding:5px 12px 5px 5px;border-radius:20px;font-size:12.5px}
+.avatar{width:28px;height:28px;border-radius:50%;background:var(--primary-soft);color:var(--primary);display:flex;align-items:center;justify-content:center;font-weight:600;font-size:12px}
+.content{flex:1;overflow-y:auto;padding:26px 28px 40px}
+.content::-webkit-scrollbar{width:7px}
+.content::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+
+/* ---------- 通用组件 ---------- */
+.page{display:none;animation:fade .25s ease}
+.page.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px}
+.card-title{font-size:14px;font-weight:600;margin-bottom:4px}
+.card-sub{font-size:12px;color:var(--muted);margin-bottom:18px}
+.grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px 20px}
+.stat-top{display:flex;align-items:center;justify-content:space-between}
+.stat-label{font-size:12.5px;color:var(--muted)}
+.stat-icon{width:32px;height:32px;border-radius:9px;display:flex;align-items:center;justify-content:center}
+.stat-icon svg{width:17px;height:17px}
+.stat-val{font-size:28px;font-weight:600;line-height:1.2;margin:10px 0 2px}
+.stat-foot{font-size:11.5px;color:var(--faint)}
+.i-indigo{background:var(--primary-soft);color:var(--primary)}
+.i-sky{background:var(--sky-soft);color:var(--sky)}
+.i-amber{background:var(--warning-soft);color:var(--warning)}
+.i-green{background:var(--success-soft);color:var(--success)}
+
+.tag{display:inline-flex;align-items:center;gap:4px;font-size:11px;padding:3px 9px;border-radius:6px;font-weight:500}
+.tag-subj{background:var(--primary-soft);color:var(--primary)}
+.tag-phys{background:#f3e8ff;color:#9333ea}
+.tag-eng{background:#fff7ed;color:#ea580c}
+.tag-chem{background:var(--success-soft);color:var(--success)}
+.tag-cause{background:var(--surface-3);color:var(--muted)}
+.tag-cause.c1{background:var(--warning-soft);color:var(--warning)}
+.tag-cause.c2{background:#f3e8ff;color:#9333ea}
+.tag-cause.c3{background:var(--sky-soft);color:var(--sky)}
+.tag-done{background:var(--success-soft);color:var(--success)}
+.tag-todo{background:var(--danger-soft);color:var(--danger)}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:9px 16px;border-radius:9px;font-size:13px;font-weight:500;transition:.15s}
+.btn-primary{background:var(--primary);color:#fff}
+.btn-primary:hover{background:var(--primary-d)}
+.btn-ghost{background:var(--surface);border:1px solid var(--border);color:var(--text)}
+.btn-ghost:hover{background:var(--surface-2)}
+.btn svg{width:16px;height:16px}
+
+/* 概览 */
+.greeting{margin-bottom:22px}
+.greeting h2{font-size:20px;font-weight:600}
+.greeting p{color:var(--muted);font-size:12.5px;margin-top:3px}
+.bar-row{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.bar-name{width:104px;font-size:12.5px;color:var(--muted);flex:none}
+.bar-track{flex:1;height:9px;border-radius:5px;background:var(--surface-3);overflow:hidden}
+.bar-fill{height:100%;border-radius:5px}
+.bar-pct{width:36px;text-align:right;font-size:12px;font-weight:500}
+.recent-list{display:flex;flex-direction:column}
+.recent-item{display:flex;align-items:center;gap:13px;padding:13px 0;border-bottom:1px solid var(--border)}
+.recent-item:last-child{border-bottom:none;padding-bottom:0}
+.recent-item:first-child{padding-top:2px}
+.recent-meta{flex:1;min-width:0}
+.recent-q{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.recent-tags{display:flex;gap:6px;margin-top:5px}
+.recent-date{font-size:11.5px;color:var(--faint);flex:none}
+
+/* 错题库 */
+.filters{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:18px}
+.search{flex:1;min-width:200px;position:relative}
+.search input{width:100%;padding:9px 12px 9px 34px;border:1px solid var(--border);border-radius:9px;background:var(--surface);outline:none;font-size:13px}
+.search input:focus{border-color:var(--primary)}
+.search svg{position:absolute;left:10px;top:50%;transform:translateY(-50%);width:15px;height:15px;color:var(--faint)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{font-size:12px;padding:6px 12px;border-radius:7px;border:1px solid var(--border);background:var(--surface);color:var(--muted);transition:.15s}
+.chip.on{background:var(--primary);border-color:var(--primary);color:#fff}
+.q-list{display:flex;flex-direction:column;gap:12px}
+.q-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:17px 19px;transition:.15s;cursor:pointer}
+.q-card:hover{border-color:var(--primary);box-shadow:0 4px 14px rgba(79,70,229,.08)}
+.q-head{display:flex;align-items:center;gap:8px;margin-bottom:9px}
+.q-head .spacer{flex:1}
+.q-text{font-size:13.5px;line-height:1.65;margin-bottom:12px}
+.q-foot{display:flex;align-items:center;gap:12px;font-size:11.5px;color:var(--faint)}
+.q-foot .status{display:inline-flex;align-items:center;gap:4px}
+.empty{padding:50px;text-align:center;color:var(--muted);font-size:13px}
+
+/* 录入 */
+.steps{display:flex;align-items:center;margin-bottom:24px}
+.step{display:flex;align-items:center;gap:9px;font-size:12.5px;color:var(--faint)}
+.step-num{width:26px;height:26px;border-radius:50%;background:var(--surface-3);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:500}
+.step.on{color:var(--primary);font-weight:500}
+.step.on .step-num{background:var(--primary);color:#fff}
+.step.done{color:var(--success)}
+.step.done .step-num{background:var(--success-soft);color:var(--success)}
+.step-line{flex:1;height:1px;background:var(--border);margin:0 12px}
+.capture{border:2px dashed var(--border);border-radius:var(--radius);height:230px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:var(--surface-2);color:var(--muted)}
+.capture svg{width:38px;height:38px;color:var(--faint)}
+.capture strong{font-size:13.5px;color:var(--text);font-weight:500}
+.capture span{font-size:12px}
+.photo-preview{border-radius:var(--radius);height:230px;background:linear-gradient(135deg,#e0e7ff,#f5f3ff);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;border:1px solid var(--border);position:relative}
+.photo-preview .scan{position:absolute;left:0;right:0;height:2px;background:var(--primary);top:30%;animation:scan 2s ease-in-out infinite alternate}
+@keyframes scan{to{top:75%}}
+.photo-preview svg{width:44px;height:44px;color:var(--primary)}
+.photo-preview strong{font-size:13px;color:var(--primary);font-weight:500}
+.ocr-box{position:relative}
+.ocr-note{display:flex;align-items:center;gap:7px;background:var(--warning-soft);color:var(--warning);font-size:12px;padding:9px 12px;border-radius:9px;margin-bottom:12px}
+.ocr-note svg{width:15px;height:15px;flex:none}
+textarea.q-input{width:100%;min-height:120px;padding:13px;border:1px solid var(--border);border-radius:10px;resize:vertical;outline:none;line-height:1.7;font-size:13.5px;background:var(--surface)}
+textarea.q-input:focus{border-color:var(--primary)}
+.hl{background:#fef08a;border-radius:2px;padding:0 2px}
+.form-row{margin-top:16px}
+.form-label{font-size:12.5px;font-weight:500;margin-bottom:8px;display:block}
+.pick-row{display:flex;flex-wrap:wrap;gap:8px}
+.pick{font-size:12.5px;padding:8px 14px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--muted)}
+.pick.on{background:var(--primary-soft);border-color:var(--primary);color:var(--primary);font-weight:500}
+.actions{display:flex;gap:10px;justify-content:flex-end;margin-top:22px}
+.done-state{text-align:center;padding:40px 20px}
+.done-ico{width:60px;height:60px;border-radius:50%;background:var(--success-soft);color:var(--success);display:flex;align-items:center;justify-content:center;margin:0 auto 16px}
+.done-ico svg{width:30px;height:30px}
+.done-state h3{font-size:17px;font-weight:600;margin-bottom:6px}
+.done-state p{font-size:12.5px;color:var(--muted);margin-bottom:20px}
+
+/* 统计 */
+.chart-bars{display:flex;align-items:flex-end;gap:14px;height:170px;padding-top:10px}
+.cb{flex:1;display:flex;flex-direction:column;align-items:center;gap:7px;height:100%;justify-content:flex-end}
+.cb-bar{width:100%;max-width:38px;border-radius:6px 6px 0 0;background:var(--primary);opacity:.85;transition:.3s}
+.cb-lbl{font-size:11px;color:var(--muted)}
+.cb-val{font-size:11px;font-weight:500}
+.donut-wrap{display:flex;align-items:center;gap:24px}
+.donut{width:130px;height:130px;border-radius:50%;flex:none;background:conic-gradient(var(--warning) 0 45%,#9333ea 45% 80%,var(--sky) 80% 100%);display:flex;align-items:center;justify-content:center}
+.donut-in{width:78px;height:78px;border-radius:50%;background:var(--surface);display:flex;flex-direction:column;align-items:center;justify-content:center}
+.donut-in b{font-size:20px;font-weight:600}
+.donut-in span{font-size:10px;color:var(--muted)}
+.legend{display:flex;flex-direction:column;gap:10px;font-size:12.5px}
+.legend div{display:flex;align-items:center;gap:8px}
+.lg-dot{width:9px;height:9px;border-radius:3px;flex:none}
+
+/* 孩子端 */
+.kid-hero{background:linear-gradient(135deg,#4f46e5,#6366f1);border-radius:var(--radius);padding:26px 28px;color:#fff;display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}
+.kid-hero h2{font-size:20px;font-weight:600;margin-bottom:5px}
+.kid-hero p{font-size:13px;opacity:.85}
+.kid-hero .btn{background:#fff;color:var(--primary)}
+.kid-q{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:17px 19px;display:flex;align-items:center;gap:14px;margin-bottom:11px}
+.kid-q-idx{width:30px;height:30px;border-radius:9px;background:var(--primary-soft);color:var(--primary);display:flex;align-items:center;justify-content:center;font-weight:600;font-size:13px;flex:none}
+.kid-q-body{flex:1;min-width:0}
+.kid-q-body .t{font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kid-q-body .m{font-size:11.5px;color:var(--faint);margin-top:4px}
+.review-card{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:30px;max-width:680px;margin:0 auto}
+.review-progress{display:flex;align-items:center;gap:12px;margin-bottom:22px}
+.rp-track{flex:1;height:7px;background:var(--surface-3);border-radius:4px;overflow:hidden}
+.rp-fill{height:100%;background:var(--primary);border-radius:4px;transition:.3s}
+.rp-txt{font-size:12px;color:var(--muted)}
+.review-q{font-size:16px;line-height:1.8;margin-bottom:22px;font-weight:500}
+.answer-zone{border-radius:12px;border:1px dashed var(--border);background:var(--surface-2);padding:20px;text-align:center;min-height:90px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
+.answer-zone.hidden-ans{color:var(--muted)}
+.answer-zone.hidden-ans svg{width:22px;height:22px;color:var(--faint)}
+.answer-zone.show-ans{background:var(--success-soft);border-color:var(--success);border-style:solid;text-align:left;align-items:flex-start}
+.answer-zone.show-ans .ans-label{font-size:11.5px;color:var(--success);font-weight:600;margin-bottom:4px}
+.answer-zone.show-ans .ans-text{font-size:14px;line-height:1.7}
+.review-actions{display:flex;gap:10px;margin-top:20px;justify-content:center}
+.btn-lg{padding:11px 22px;font-size:13.5px}
+.progress-ring{width:120px;height:120px;border-radius:50%;background:conic-gradient(var(--success) 0 78%,var(--surface-3) 78% 100%);display:flex;align-items:center;justify-content:center;margin:0 auto 14px}
+.progress-ring-in{width:88px;height:88px;border-radius:50%;background:var(--surface);display:flex;flex-direction:column;align-items:center;justify-content:center}
+.progress-ring-in b{font-size:26px;font-weight:600}
+.progress-ring-in span{font-size:11px;color:var(--muted)}
+
+/* 详情弹窗 */
+.modal-mask{position:absolute;inset:0;background:rgba(15,23,42,.4);display:none;align-items:center;justify-content:center;z-index:40;padding:20px}
+.modal-mask.on{display:flex}
+.modal{background:var(--surface);border-radius:16px;width:100%;max-width:520px;padding:24px;box-shadow:0 20px 50px rgba(0,0,0,.2);max-height:90%;overflow-y:auto}
+.modal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.modal-head h3{font-size:16px;font-weight:600}
+.modal-close{width:28px;height:28px;border-radius:7px;background:var(--surface-3);display:flex;align-items:center;justify-content:center;font-size:16px;color:var(--muted)}
+.modal-q{font-size:14px;line-height:1.8;padding:16px;background:var(--surface-2);border-radius:10px;margin-bottom:16px}
+.modal-sec{margin-bottom:14px}
+.modal-sec .lbl{font-size:11.5px;color:var(--muted);margin-bottom:5px}
+.modal-sec .val{font-size:13.5px;line-height:1.7}
+.modal-tags{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:16px}
+
+/* 底部导航（手机） */
+.bottom-nav{display:none}
+
+/* ---------- 手机视图 ---------- */
+body[data-view="mobile"] .stage{padding:20px}
+body[data-view="mobile"] .app-shell{
+  width:390px;height:min(780px,100%);max-width:100%;flex-direction:column;
+  border-radius:38px;border:8px solid #1f2937;box-shadow:0 24px 60px rgba(0,0,0,.28);position:relative;
+}
+body[data-view="mobile"] .sidebar{display:none}
+body[data-view="mobile"] .topbar{height:54px;padding:0 18px}
+body[data-view="mobile"] .page-title{font-size:15px}
+body[data-view="mobile"] .page-sub{display:none}
+body[data-view="mobile"] .content{padding:16px 16px 78px}
+body[data-view="mobile"] .grid-4{grid-template-columns:repeat(2,1fr);gap:10px}
+body[data-view="mobile"] .grid-2{grid-template-columns:1fr;gap:12px}
+body[data-view="mobile"] .stat{padding:14px}
+body[data-view="mobile"] .stat-val{font-size:23px}
+body[data-view="mobile"] .card{padding:16px}
+body[data-view="mobile"] .greeting h2{font-size:17px}
+body[data-view="mobile"] .bar-name{width:80px;font-size:11.5px}
+body[data-view="mobile"] .search{min-width:100%}
+body[data-view="mobile"] .kid-hero{padding:20px;flex-direction:column;align-items:flex-start;gap:14px}
+body[data-view="mobile"] .review-card{padding:20px}
+body[data-view="mobile"] .review-q{font-size:14.5px}
+body[data-view="mobile"] .review-actions{flex-direction:column}
+body[data-view="mobile"] .bottom-nav{
+  display:flex;position:absolute;left:0;right:0;bottom:0;height:64px;
+  background:var(--surface);border-top:1px solid var(--border);z-index:20;
+  align-items:center;justify-content:space-around;padding-bottom:4px;
+}
+.bn-item{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;color:var(--faint);width:25%}
+.bn-item svg{width:20px;height:20px}
+.bn-item.on{color:var(--primary)}
+.modal-mask{position:absolute}
+@media(max-width:820px){body:not([data-view="mobile"]) .sidebar{width:64px;padding:16px 8px}body:not([data-view="mobile"]) .logo-txt,body:not([data-view="mobile"]) .nav-label,body:not([data-view="mobile"]) .nav-item span,body:not([data-view="mobile"]) .side-foot{display:none}body:not([data-view="mobile"]) .nav-item{justify-content:center}}
+</style>
+</head>
+<body data-view="desktop" data-role="parent">
+
+<div class="proto-bar">
+  <div class="proto-brand"><span class="dot"></span>错题本 · 交互原型</div>
+  <div class="proto-tools">
+    <div class="proto-group"><span class="proto-label">视图</span><div class="seg" id="viewSeg">
+      <button data-v="desktop" class="on">电脑网页</button><button data-v="mobile">手机小程序</button>
+    </div></div>
+    <div class="proto-group"><span class="proto-label">身份</span><div class="seg" id="roleSeg">
+      <button data-r="parent" class="on">家长端</button><button data-r="kid">孩子端</button>
+    </div></div>
+  </div>
+</div>
+
+<div class="stage">
+<div class="app-shell">
+
+  <!-- 侧边栏 -->
+  <aside class="sidebar">
+    <div class="logo">
+      <div class="logo-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></div>
+      <div class="logo-txt"><strong>错题本</strong><span>让每道错题都有价值</span></div>
+    </div>
+    <div id="parentNav">
+      <div class="nav-label">家长空间</div>
+      <div class="nav">
+        <button class="nav-item on" data-page="overview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>概览</span></button>
+        <button class="nav-item" data-page="library"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg><span>错题库</span></button>
+        <button class="nav-item" data-page="add"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg><span>录入新题</span></button>
+        <button class="nav-item" data-page="stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 3v18h18M7 16l4-5 3 3 5-7"/></svg><span>统计</span></button>
+      </div>
+    </div>
+    <div id="kidNav" style="display:none">
+      <div class="nav-label">孩子空间</div>
+      <div class="nav">
+        <button class="nav-item on" data-page="today"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2v4M12 18v4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M2 12h4M18 12h4M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8"/><circle cx="12" cy="12" r="3"/></svg><span>今日复习</span></button>
+        <button class="nav-item" data-page="review"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg><span>重做练习</span></button>
+        <button class="nav-item" data-page="progress"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 3v18h18M7 15l4-4 3 2 5-6"/></svg><span>我的进度</span></button>
+      </div>
+    </div>
+    <div class="side-foot">当前身份：<b id="sideRole">家长</b><br>单账号切换，数据实时共享</div>
+  </aside>
+
+  <!-- 主区 -->
+  <div class="main">
+    <div class="topbar">
+      <div><div class="page-title" id="ptitle">概览</div><div class="page-sub" id="psub">晨晨的学习情况一目了然</div></div>
+      <div class="user-chip"><div class="avatar" id="avatar">妈</div><span id="uname">晨晨妈妈</span></div>
+    </div>
+
+    <div class="content" id="content">
+
+      <!-- ============ 家长：概览 ============ -->
+      <section class="page on" id="page-overview">
+        <div class="greeting"><h2>下午好，晨晨妈妈 👋</h2><p>今天也一起帮孩子把错题变成进步吧</p></div>
+        <div class="grid-4" style="margin-bottom:18px">
+          <div class="stat"><div class="stat-top"><span class="stat-label">本周录入</span><span class="stat-icon i-indigo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg></span></div><div class="stat-val">12</div><div class="stat-foot">较上周 +3</div></div>
+          <div class="stat"><div class="stat-top"><span class="stat-label">待复习</span><span class="stat-icon i-amber"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span></div><div class="stat-val">8</div><div class="stat-foot">今天需复习 5 道</div></div>
+          <div class="stat"><div class="stat-top"><span class="stat-label">已掌握</span><span class="stat-icon i-green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg></span></div><div class="stat-val">36</div><div class="stat-foot">累计掌握题数</div></div>
+          <div class="stat"><div class="stat-top"><span class="stat-label">掌握率</span><span class="stat-icon i-sky"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18M7 16l4-5 3 3 5-7"/></svg></span></div><div class="stat-val">78%</div><div class="stat-foot">稳步提升中</div></div>
+        </div>
+        <div class="grid-2">
+          <div class="card"><div class="card-title">错误原因分布</div><div class="card-sub">更关注习惯问题，而非单纯的知识漏洞</div>
+            <div class="bar-row"><span class="bar-name">粗心/审题不清</span><div class="bar-track"><div class="bar-fill" style="width:45%;background:var(--warning)"></div></div><span class="bar-pct">45%</span></div>
+            <div class="bar-row"><span class="bar-name">概念不懂</span><div class="bar-track"><div class="bar-fill" style="width:35%;background:#9333ea"></div></div><span class="bar-pct">35%</span></div>
+            <div class="bar-row"><span class="bar-name">方法不会</span><div class="bar-track"><div class="bar-fill" style="width:20%;background:var(--sky)"></div></div><span class="bar-pct">20%</span></div>
+          </div>
+          <div class="card"><div class="card-title">最近录入</div><div class="card-sub">家长拍照录入，快速校对后入库</div>
+            <div class="recent-list">
+              <div class="recent-item"><div class="recent-meta"><div class="recent-q">已知一次函数 y=kx+b 经过 (1,3) 和 (−2,−3)，求 k、b…</div><div class="recent-tags"><span class="tag tag-subj">数学</span><span class="tag tag-cause c2">概念不懂</span></div></div><span class="recent-date">今天</span></div>
+              <div class="recent-item"><div class="recent-meta"><div class="recent-q">在△ABC 中，AB=AC，∠B=50°，求∠A 的度数</div><div class="recent-tags"><span class="tag tag-subj">数学</span><span class="tag tag-cause c3">方法不会</span></div></div><span class="recent-date">昨天</span></div>
+              <div class="recent-item"><div class="recent-meta"><div class="recent-q">质量为 0.5kg 的物体漂浮水面，求所受浮力</div><div class="recent-tags"><span class="tag tag-phys">物理</span><span class="tag tag-cause c1">粗心/审题不清</span></div></div><span class="recent-date">12-09</span></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 家长：错题库 ============ -->
+      <section class="page" id="page-library">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px">
+          <div><div style="font-size:16px;font-weight:600">错题库</div><div style="font-size:12px;color:var(--muted);margin-top:2px">按科目与错误原因整理，支持搜索筛选</div></div>
+          <button class="btn btn-primary" data-goto="add"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>录入新题</button>
+        </div>
+        <div class="filters">
+          <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg><input id="searchInput" placeholder="搜索题目内容…"></div>
+          <div class="chips" id="subjChips"><button class="chip on" data-f="all">全部科目</button><button class="chip" data-f="数学">数学</button><button class="chip" data-f="物理">物理</button><button class="chip" data-f="英语">英语</button><button class="chip" data-f="化学">化学</button></div>
+          <div class="chips" id="causeChips"><button class="chip on" data-f="all">全部原因</button><button class="chip" data-f="粗心/审题不清">粗心/审题不清</button><button class="chip" data-f="概念不懂">概念不懂</button><button class="chip" data-f="方法不会">方法不会</button></div>
+        </div>
+        <div class="q-list" id="qList"></div>
+      </section>
+
+      <!-- ============ 家长：录入新题 ============ -->
+      <section class="page" id="page-add">
+        <div style="font-size:16px;font-weight:600;margin-bottom:4px">录入新题</div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:20px">拍照自动识别题目，快速校对后归类入库</div>
+        <div class="steps" id="steps">
+          <div class="step on" data-s="1"><span class="step-num">1</span>拍照上传</div><div class="step-line"></div>
+          <div class="step" data-s="2"><span class="step-num">2</span>识别校对</div><div class="step-line"></div>
+          <div class="step" data-s="3"><span class="step-num">3</span>分类入库</div><div class="step-line"></div>
+          <div class="step" data-s="4"><span class="step-num">4</span>完成</div>
+        </div>
+        <div class="card">
+          <div id="add-s1">
+            <div class="capture" id="captureZone">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+              <strong>拍摄试卷或作业上的错题</strong><span>支持手机相册上传 · 自动识别题目文字</span>
+              <button class="btn btn-primary" id="snapBtn" style="margin-top:6px">模拟拍照</button>
+            </div>
+            <div class="photo-preview" id="photoPreview" style="display:none">
+              <div class="scan"></div>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+              <strong>照片已上传，正在识别文字…</strong>
+            </div>
+          </div>
+          <div id="add-s2" style="display:none">
+            <div class="ocr-note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg>已自动提取题目文字，请快速校对（黄色高亮处建议重点核对）</div>
+            <textarea class="q-input" id="ocrText">已知一次函数 y=kx+b 的图像经过点 (1, 3) 和 (−2, −3)，求 k 和 b 的值，并判断该函数图像经过哪几个象限。</textarea>
+            <div class="form-row"><span class="form-label">答案</span><textarea class="q-input" id="ansText" style="min-height:70px">解：将两点代入得 k+b=3，−2k+b=−3，解得 k=2，b=1。图像经过第一、二、三象限。</textarea></div>
+          </div>
+          <div id="add-s3" style="display:none">
+            <div class="form-row"><span class="form-label">所属科目</span><div class="pick-row" id="pickSubj"><button class="pick on">数学</button><button class="pick">物理</button><button class="pick">英语</button><button class="pick">化学</button></div></div>
+            <div class="form-row"><span class="form-label">错误原因</span><div class="pick-row" id="pickCause"><button class="pick">粗心/审题不清</button><button class="pick on">概念不懂</button><button class="pick">方法不会</button></div></div>
+            <div class="form-row"><span class="form-label">录入预览</span><div class="modal-q" id="previewQ" style="margin:0"></div></div>
+          </div>
+          <div id="add-s4" style="display:none">
+            <div class="done-state">
+              <div class="done-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg></div>
+              <h3>已入库</h3><p>这道题已归入「数学 · 概念不懂」，孩子端将看到待复习提醒</p>
+              <button class="btn btn-primary" data-goto="library">查看错题库</button>
+            </div>
+          </div>
+          <div class="actions" id="addActions">
+            <button class="btn btn-ghost" id="addPrev" style="display:none">上一步</button>
+            <button class="btn btn-primary" id="addNext">下一步</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 家长：统计 ============ -->
+      <section class="page" id="page-stats">
+        <div style="font-size:16px;font-weight:600;margin-bottom:4px">统计</div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:20px">轻量基础指标，不堆砌复杂报表</div>
+        <div class="grid-2">
+          <div class="card"><div class="card-title">近 7 天录入趋势</div><div class="card-sub">单位：道</div>
+            <div class="chart-bars">
+              <div class="cb"><span class="cb-val">3</span><div class="cb-bar" style="height:25%"></div><span class="cb-lbl">周一</span></div>
+              <div class="cb"><span class="cb-val">5</span><div class="cb-bar" style="height:42%"></div><span class="cb-lbl">周二</span></div>
+              <div class="cb"><span class="cb-val">2</span><div class="cb-bar" style="height:17%"></div><span class="cb-lbl">周三</span></div>
+              <div class="cb"><span class="cb-val">7</span><div class="cb-bar" style="height:58%"></div><span class="cb-lbl">周四</span></div>
+              <div class="cb"><span class="cb-val">4</span><div class="cb-bar" style="height:33%"></div><span class="cb-lbl">周五</span></div>
+              <div class="cb"><span class="cb-val">9</span><div class="cb-bar" style="height:75%"></div><span class="cb-lbl">周六</span></div>
+              <div class="cb"><span class="cb-val">6</span><div class="cb-bar" style="height:50%;background:var(--sky)"></div><span class="cb-lbl">今天</span></div>
+            </div>
+          </div>
+          <div class="card"><div class="card-title">错误原因占比</div><div class="card-sub">帮助发现孩子的做题习惯</div>
+            <div class="donut-wrap">
+              <div class="donut"><div class="donut-in"><b>45%</b><span>粗心最多</span></div></div>
+              <div class="legend">
+                <div><span class="lg-dot" style="background:var(--warning)"></span>粗心/审题不清 45%</div>
+                <div><span class="lg-dot" style="background:#9333ea"></span>概念不懂 35%</div>
+                <div><span class="lg-dot" style="background:var(--sky)"></span>方法不会 20%</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="grid-4" style="margin-top:18px">
+          <div class="stat"><div class="stat-label">本周录入</div><div class="stat-val">12</div><div class="stat-foot">道错题</div></div>
+          <div class="stat"><div class="stat-label">本周复习</div><div class="stat-val">18</div><div class="stat-foot">次重做</div></div>
+          <div class="stat"><div class="stat-label">掌握率</div><div class="stat-val">78%</div><div class="stat-foot">较上周 +5%</div></div>
+          <div class="stat"><div class="stat-label">连续坚持</div><div class="stat-val">7 天</div><div class="stat-foot">继续保持</div></div>
+        </div>
+      </section>
+
+      <!-- ============ 孩子：今日复习 ============ -->
+      <section class="page" id="page-today">
+        <div class="kid-hero">
+          <div><h2>晨晨，今天也加油！</h2><p>有 5 道错题在等你攻克，重做一遍就掌握啦</p></div>
+          <button class="btn btn-lg" data-goto="review">开始复习</button>
+        </div>
+        <div class="card"><div class="card-title">今日待复习</div><div class="card-sub">盖住答案，先在纸上做一遍，再对答案</div>
+          <div id="kidList"></div>
+        </div>
+      </section>
+
+      <!-- ============ 孩子：重做练习 ============ -->
+      <section class="page" id="page-review">
+        <div class="review-card">
+          <div class="review-progress"><span class="rp-txt">第 1 / 5 题</span><div class="rp-track"><div class="rp-fill" id="rpFill" style="width:20%"></div></div></div>
+          <div class="modal-tags" id="rvTags"><span class="tag tag-subj">数学</span><span class="tag tag-cause c2">概念不懂</span></div>
+          <div class="review-q" id="rvQ">已知一次函数 y=kx+b 的图像经过点 (1, 3) 和 (−2, −3)，求 k 和 b 的值，并判断该函数图像经过哪几个象限。</div>
+          <div class="answer-zone hidden-ans" id="ansZone">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <span style="font-size:12.5px">答案已盖住 · 先在纸上演算</span>
+          </div>
+          <div class="review-actions">
+            <button class="btn btn-ghost btn-lg" id="showAnsBtn">显示答案</button>
+            <button class="btn btn-primary btn-lg" id="gotBtn" style="display:none">我做对了 →</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 孩子：我的进度 ============ -->
+      <section class="page" id="page-progress">
+        <div class="card" style="text-align:center;padding:32px">
+          <div class="progress-ring"><div class="progress-ring-in"><b>78%</b><span>掌握率</span></div></div>
+          <div style="font-size:16px;font-weight:600;margin-bottom:4px">继续保持！</div>
+          <div style="font-size:12.5px;color:var(--muted)">已掌握 36 道题，还有 8 道待复习</div>
+        </div>
+        <div class="grid-4" style="margin-top:18px">
+          <div class="stat"><div class="stat-label">累计录入</div><div class="stat-val">44</div><div class="stat-foot">道</div></div>
+          <div class="stat"><div class="stat-label">已掌握</div><div class="stat-val">36</div><div class="stat-foot">道</div></div>
+          <div class="stat"><div class="stat-label">待复习</div><div class="stat-val">8</div><div class="stat-foot">道</div></div>
+          <div class="stat"><div class="stat-label">连续天数</div><div class="stat-val">7</div><div class="stat-foot">天</div></div>
+        </div>
+      </section>
+
+    </div><!-- /content -->
+
+    <!-- 手机底部导航 -->
+    <nav class="bottom-nav" id="bottomNav"></nav>
+  </div><!-- /main -->
+
+  <!-- 详情弹窗 -->
+  <div class="modal-mask" id="modalMask">
+    <div class="modal">
+      <div class="modal-head"><h3>错题详情</h3><button class="modal-close" id="modalClose">×</button></div>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
+</div><!-- /app-shell -->
+</div><!-- /stage -->
+
+<script>
+const questions=[
+  {id:1,subj:'数学',subjCls:'tag-subj',cause:'概念不懂',causeCls:'c2',date:'今天',status:'待复习',
+   q:'已知一次函数 y=kx+b 的图像经过点 (1, 3) 和 (−2, −3)，求 k 和 b 的值，并判断该函数图像经过哪几个象限。',
+   a:'将两点坐标代入得 k+b=3，−2k+b=−3，联立解得 k=2，b=1。因 k>0、b>0，图像经过第一、二、三象限。'},
+  {id:2,subj:'数学',subjCls:'tag-subj',cause:'方法不会',causeCls:'c3',date:'昨天',status:'待复习',
+   q:'在△ABC 中，AB=AC，∠B=50°，求∠A 的度数。',
+   a:'因为 AB=AC，所以∠B=∠C=50°，故∠A=180°−50°×2=80°。'},
+  {id:3,subj:'物理',subjCls:'tag-phys',cause:'粗心/审题不清',causeCls:'c1',date:'12-09',status:'待复习',
+   q:'一个质量为 0.5kg 的物体漂浮在水面上，求它受到的浮力。（g 取 10N/kg）',
+   a:'物体漂浮时 F浮=G=mg=0.5kg×10N/kg=5N。注意"漂浮"条件即受力平衡。'},
+  {id:4,subj:'英语',subjCls:'tag-eng',cause:'粗心/审题不清',causeCls:'c1',date:'12-08',status:'已掌握',
+   q:'If I ___ you, I would take the opportunity. A. am  B. was  C. were  D. be',
+   a:'选 C。与现在事实相反的虚拟语气，be 动词一律用 were。'},
+  {id:5,subj:'数学',subjCls:'tag-subj',cause:'概念不懂',causeCls:'c2',date:'12-07',status:'待复习',
+   q:'解方程：(x−1)/(x+2) = 3/4',
+   a:'两边同乘 4(x+2)：4(x−1)=3(x+2)，解得 x=10。检验 x+2≠0，成立。'},
+  {id:6,subj:'化学',subjCls:'tag-chem',cause:'方法不会',causeCls:'c3',date:'12-06',status:'已掌握',
+   q:'写出铁与硫酸铜溶液反应的化学方程式，并说明反应类型。',
+   a:'Fe + CuSO₄ = FeSO₄ + Cu，属于置换反应。'}
+];
+
+let state={role:'parent',page:'overview',subj:'all',cause:'all',keyword:'',addStep:1,rvIndex:0,ansShown:false};
+
+const navIcons={
+  overview:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>',
+  library:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>',
+  add:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>',
+  stats:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 3v18h18M7 16l4-5 3 3 5-7"/></svg>',
+  today:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+  review:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>',
+  progress:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 3v18h18M7 15l4-4 3 2 5-6"/></svg>'
+};
+const pageTitles={overview:['概览','晨晨的学习情况一目了然'],library:['错题库','按科目与错误原因整理，支持搜索筛选'],add:['录入新题','拍照识别，快速校对后入库'],stats:['统计','轻量基础指标'],today:['今日复习','盖答案重做，纸上演算'],review:['重做练习','先做再对答案'],progress:['我的进度','每一步努力都看得见']};
+
+function renderBottomNav(){
+  const items=state.role==='parent'
+    ?[['overview','概览'],['library','错题库'],['add','录入'],['stats','统计']]
+    :[['today','复习'],['review','重做'],['progress','进度']];
+  document.getElementById('bottomNav').innerHTML=items.map(([p,l])=>`<button class="bn-item ${state.page===p?'on':''}" data-page="${p}">${navIcons[p]}<span>${l}</span></button>`).join('');
+  document.querySelectorAll('.bn-item').forEach(b=>b.onclick=()=>go(b.dataset.page));
+}
+
+function renderList(){
+  const list=questions.filter(q=>
+    (state.subj==='all'||q.subj===state.subj)&&
+    (state.cause==='all'||q.cause===state.cause)&&
+    (!state.keyword||q.q.toLowerCase().includes(state.keyword.toLowerCase()))
+  );
+  document.getElementById('qList').innerHTML=list.length?list.map(q=>`
+    <div class="q-card" data-id="${q.id}">
+      <div class="q-head"><span class="tag ${q.subjCls}">${q.subj}</span><span class="tag tag-cause ${q.causeCls}">${q.cause}</span><span class="spacer"></span><span class="tag ${q.status==='已掌握'?'tag-done':'tag-todo'}">${q.status}</span></div>
+      <div class="q-text">${q.q}</div>
+      <div class="q-foot"><span>录入于 ${q.date}</span><span>·</span><span>点击查看解析 →</span></div>
+    </div>`).join(''):'<div class="empty">没有符合条件的错题</div>';
+  document.querySelectorAll('.q-card').forEach(c=>c.onclick=()=>openModal(+c.dataset.id));
+}
+
+function renderKidList(){
+  const todo=questions.filter(q=>q.status==='待复习').slice(0,5);
+  document.getElementById('kidList').innerHTML=todo.map((q,i)=>`
+    <div class="kid-q"><div class="kid-q-idx">${i+1}</div><div class="kid-q-body"><div class="t">${q.q}</div><div class="m"><span class="tag ${q.subjCls}">${q.subj}</span> · ${q.cause}</div></div></div>`).join('');
+}
+
+function openModal(id){
+  const q=questions.find(x=>x.id===id);
+  document.getElementById('modalBody').innerHTML=`
+    <div class="modal-tags"><span class="tag ${q.subjCls}">${q.subj}</span><span class="tag tag-cause ${q.causeCls}">${q.cause}</span><span class="tag ${q.status==='已掌握'?'tag-done':'tag-todo'}">${q.status}</span></div>
+    <div class="modal-sec"><div class="lbl">题目</div><div class="modal-q" style="margin:0">${q.q}</div></div>
+    <div class="modal-sec"><div class="lbl">答案解析</div><div class="val">${q.a}</div></div>
+    <div class="modal-sec"><div class="lbl">录入时间</div><div class="val">${q.date}</div></div>`;
+  document.getElementById('modalMask').classList.add('on');
+}
+document.getElementById('modalClose').onclick=()=>document.getElementById('modalMask').classList.remove('on');
+document.getElementById('modalMask').onclick=e=>{if(e.target.id==='modalMask')document.getElementById('modalMask').classList.remove('on')};
+
+function go(page){
+  state.page=page;
+  document.querySelectorAll('.page').forEach(p=>p.classList.toggle('on',p.id==='page-'+page));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.toggle('on',n.dataset.page===page));
+  document.getElementById('ptitle').textContent=pageTitles[page][0];
+  document.getElementById('psub').textContent=pageTitles[page][1];
+  document.getElementById('content').scrollTop=0;
+  renderBottomNav();
+  if(page==='library')renderList();
+  if(page==='today')renderKidList();
+  if(page==='review')initReview();
+}
+document.querySelectorAll('.nav-item').forEach(n=>n.onclick=()=>go(n.dataset.page));
+document.querySelectorAll('[data-goto]').forEach(b=>b.onclick=()=>go(b.dataset.goto));
+
+// 视图切换
+document.querySelectorAll('#viewSeg button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('#viewSeg button').forEach(x=>x.classList.remove('on'));
+  b.classList.add('on');document.body.dataset.view=b.dataset.v;
+});
+// 身份切换
+document.querySelectorAll('#roleSeg button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('#roleSeg button').forEach(x=>x.classList.remove('on'));
+  b.classList.add('on');
+  state.role=b.dataset.r;
+  const kid=state.role==='kid';
+  document.getElementById('parentNav').style.display=kid?'none':'block';
+  document.getElementById('kidNav').style.display=kid?'block':'none';
+  document.getElementById('sideRole').textContent=kid?'孩子':'家长';
+  document.getElementById('avatar').textContent=kid?'晨':'妈';
+  document.getElementById('uname').textContent=kid?'晨晨':'晨晨妈妈';
+  go(kid?'today':'overview');
+});
+
+// 筛选
+document.getElementById('searchInput').oninput=e=>{state.keyword=e.target.value;renderList()};
+document.querySelectorAll('#subjChips .chip').forEach(c=>c.onclick=()=>{
+  document.querySelectorAll('#subjChips .chip').forEach(x=>x.classList.remove('on'));c.classList.add('on');state.subj=c.dataset.f;renderList();
+});
+document.querySelectorAll('#causeChips .chip').forEach(c=>c.onclick=()=>{
+  document.querySelectorAll('#causeChips .chip').forEach(x=>x.classList.remove('on'));c.classList.add('on');state.cause=c.dataset.f;renderList();
+});
+
+// 录入流程
+function setAddStep(n){
+  state.addStep=n;
+  for(let i=1;i<=4;i++){
+    document.getElementById('add-s'+i).style.display=i===n?'block':'none';
+    const s=document.querySelector(`.step[data-s="${i}"]`);
+    s.classList.toggle('on',i===n);s.classList.toggle('done',i<n);
+  }
+  document.getElementById('addPrev').style.display=n>1?'inline-flex':'none';
+  document.getElementById('addNext').style.display=n<4?'inline-flex':'none';
+  document.getElementById('addActions').style.display=n===4?'none':'flex';
+  if(n===3)document.getElementById('previewQ').textContent=document.getElementById('ocrText').value;
+}
+document.getElementById('addNext').onclick=()=>{
+  if(state.addStep<4)setAddStep(state.addStep+1);
+};
+document.getElementById('addPrev').onclick=()=>{if(state.addStep>1)setAddStep(state.addStep-1)};
+document.getElementById('snapBtn').onclick=()=>{
+  document.getElementById('captureZone').style.display='none';
+  document.getElementById('photoPreview').style.display='flex';
+  setTimeout(()=>{document.getElementById('photoPreview').style.display='none';document.getElementById('captureZone').style.display='flex';setAddStep(2)},1200);
+};
+document.querySelectorAll('#pickSubj .pick').forEach(p=>p.onclick=()=>{document.querySelectorAll('#pickSubj .pick').forEach(x=>x.classList.remove('on'));p.classList.add('on')});
+document.querySelectorAll('#pickCause .pick').forEach(p=>p.onclick=()=>{document.querySelectorAll('#pickCause .pick').forEach(x=>x.classList.remove('on'));p.classList.add('on')});
+
+// 重做练习
+function initReview(){
+  state.rvIndex=0;state.ansShown=false;renderReview();
+}
+function renderReview(){
+  const todo=questions.filter(q=>q.status==='待复习').slice(0,5);
+  const q=todo[state.rvIndex];
+  if(!q){document.getElementById('rvQ').textContent='今天的复习都完成啦，太棒了！';return}
+  document.getElementById('rvTags').innerHTML=`<span class="tag ${q.subjCls}">${q.subj}</span><span class="tag tag-cause ${q.causeCls}">${q.cause}</span>`;
+  document.getElementById('rvQ').textContent=q.q;
+  document.querySelector('.rp-txt').textContent=`第 ${state.rvIndex+1} / ${todo.length} 题`;
+  document.getElementById('rpFill').style.width=((state.rvIndex+1)/todo.length*100)+'%';
+  const zone=document.getElementById('ansZone');
+  zone.className='answer-zone hidden-ans';
+  zone.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><span style="font-size:12.5px">答案已盖住 · 先在纸上演算</span>';
+  document.getElementById('showAnsBtn').style.display='inline-flex';
+  document.getElementById('gotBtn').style.display='none';
+  state.ansShown=false;
+}
+document.getElementById('showAnsBtn').onclick=()=>{
+  const zone=document.getElementById('ansZone');
+  const todo=questions.filter(q=>q.status==='待复习').slice(0,5);
+  const q=todo[state.rvIndex];
+  zone.className='answer-zone show-ans';
+  zone.innerHTML=`<div class="ans-label">答案解析</div><div class="ans-text">${q.a}</div>`;
+  document.getElementById('showAnsBtn').style.display='none';
+  document.getElementById('gotBtn').style.display='inline-flex';
+  state.ansShown=true;
+};
+document.getElementById('gotBtn').onclick=()=>{
+  const todo=questions.filter(q=>q.status==='待复习').slice(0,5);
+  if(state.rvIndex<todo.length-1){state.rvIndex++;renderReview()}
+  else{go('progress')}
+};
+
+// 初始化
+renderList();renderKidList();renderBottomNav();
+</script>
+</body>
+</html>
